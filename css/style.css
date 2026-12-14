@@ -268,7 +268,7 @@ strong { font-weight: 700; color: var(--c-ink); }
   display: inline-flex; align-items: center; gap: 0.6rem; margin-bottom: 1rem;
   font-size: var(--fs-sm); font-weight: 700; color: var(--c-primary);
 }
-.eyebrow-light { color: #d9c9f5; }
+.eyebrow-light { color: #efe7fb; }
 
 .section-head { max-width: 40rem; margin-bottom: clamp(2.5rem, 4vw, 3.5rem); }
 .section-head > p:not(.eyebrow) { margin-top: 1rem; font-size: var(--fs-md); color: var(--c-ink-2); }
@@ -403,11 +403,11 @@ strong { font-weight: 700; color: var(--c-ink); }
   color: #fff;
 }
 .cta-panel h2 { color: #fff; }
-.cta-text > p:not(.eyebrow) { margin: 1rem 0 2rem; color: #e4dbf2; font-size: var(--fs-md); max-width: 34rem; }
+.cta-text > p:not(.eyebrow) { margin: 1rem 0 2rem; color: #f3eefb; font-size: var(--fs-md); max-width: 34rem; }
 .contact-list { display: grid; gap: 0; border-radius: var(--r-md); background: rgb(255 255 255 / 0.07); border: 1px solid rgb(255 255 255 / 0.14); }
 .contact-list > div { padding: 0.95rem 1.25rem; border-bottom: 1px solid rgb(255 255 255 / 0.1); }
 .contact-list > div:last-child { border-bottom: 0; }
-.contact-list dt { font-size: var(--fs-xs); font-weight: 600; color: #cbbbe6; }
+.contact-list dt { font-size: var(--fs-xs); font-weight: 600; color: #ece4f8; }
 .contact-list dd { margin: 0.15rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .contact-list a { text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.35); text-underline-offset: 3px; }
 .contact-list a:hover { text-decoration-color: #fff; }
