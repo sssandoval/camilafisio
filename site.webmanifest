@@ -4,8 +4,8 @@
   "description": "Fisioterapia em São José do Rio Preto - SP, com atendimento individualizado.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#6d4aa6",
+  "background_color": "#fdfcfa",
+  "theme_color": "#5b3a94",
   "lang": "pt-BR",
   "icons": [
     {
