@@ -1,7 +1,7 @@
 /*
- * Interações do site — JavaScript puro, sem dependências (~3 KB).
- * Menu mobile, header ao rolar, link ativo, revelação ao rolar,
- * galeria (lightbox com <dialog>), ano no rodapé.
+ * Interações do site — JavaScript puro, sem dependências.
+ * Menu mobile (com fundo escurecido), cabeçalho ao rolar, link ativo,
+ * revelação ao rolar, galeria (lightbox com <dialog>), ano no rodapé.
  */
 (function () {
   "use strict";
@@ -14,31 +14,28 @@
   /* ---- Menu mobile ---------------------------------------------- */
   var toggle = document.querySelector(".nav-toggle");
   var menu = document.getElementById("menu");
+  var scrim = document.querySelector(".nav-scrim");
   function setMenu(open) {
     if (!toggle || !menu) return;
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
     menu.classList.toggle("is-open", open);
+    if (scrim) scrim.hidden = !open;
   }
   if (toggle && menu) {
     toggle.addEventListener("click", function () {
       setMenu(toggle.getAttribute("aria-expanded") !== "true");
     });
-    menu.addEventListener("click", function (e) {
-      if (e.target.closest("a")) setMenu(false);
-    });
+    menu.addEventListener("click", function (e) { if (e.target.closest("a")) setMenu(false); });
+    if (scrim) scrim.addEventListener("click", function () { setMenu(false); });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && menu.classList.contains("is-open")) { setMenu(false); toggle.focus(); }
     });
-    document.addEventListener("click", function (e) {
-      if (menu.classList.contains("is-open") && !e.target.closest(".site-header")) setMenu(false);
-    });
-    window.matchMedia("(min-width: 961px)").addEventListener("change", function (m) { if (m.matches) setMenu(false); });
+    window.matchMedia("(min-width: 1081px)").addEventListener("change", function (m) { if (m.matches) setMenu(false); });
   }
 
-  /* ---- Header com sombra + WhatsApp some sobre o rodapé/contato --- */
+  /* ---- Cabeçalho com sombra ao rolar ---------------------------- */
   var header = document.querySelector(".site-header");
-  var wa = document.querySelector(".whatsapp-float");
   var ticking = false;
   function onScroll() {
     ticking = false;
@@ -50,26 +47,27 @@
   onScroll();
 
   if ("IntersectionObserver" in window) {
-    /* Esconde o botão flutuante quando o bloco de contato está visível (evita CTA duplicado) */
+    /* Esconde o botão flutuante quando o painel de contato está visível */
+    var wa = document.querySelector(".whatsapp-float");
     var contato = document.querySelector(".cta-panel");
     if (wa && contato) {
-      new IntersectionObserver(function (entries) {
+      var waObs = new IntersectionObserver(function (entries) {
         wa.classList.toggle("is-hidden", entries[0].isIntersecting);
-      }, { threshold: 0.2 }).observe(contato);
+      }, { threshold: 0.2 });
+      waObs.observe(contato);
     }
 
-    /* Link ativo no menu */
+    /* Link ativo: só seções com link no menu acendem; as demais apagam todos */
     var links = {};
     document.querySelectorAll('.nav-links a[href^="#"]').forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
-    var spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        var a = links[en.target.id];
-        if (!a) return;
-        if (en.isIntersecting) {
-          Object.keys(links).forEach(function (k) { links[k].removeAttribute("aria-current"); });
-          a.setAttribute("aria-current", "true");
-        }
+    function setCurrent(id) {
+      Object.keys(links).forEach(function (k) {
+        if (k === id) links[k].setAttribute("aria-current", "location");
+        else links[k].removeAttribute("aria-current");
       });
+    }
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) setCurrent(en.target.id); });
     }, { rootMargin: "-45% 0px -50% 0px" });
     document.querySelectorAll("main section[id]").forEach(function (s) { spy.observe(s); });
 
@@ -78,18 +76,23 @@
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
         var el = en.target;
-        var sibs = Array.prototype.indexOf.call(el.parentNode.children, el);
-        el.style.transitionDelay = Math.min(sibs, 4) * 70 + "ms";
+        var i = Array.prototype.indexOf.call(el.parentNode.children, el);
+        el.style.transitionDelay = Math.min(i, 4) * 60 + "ms";
         el.classList.add("is-in");
         obs.unobserve(el);
       });
     }, { rootMargin: "0px 0px -8% 0px" });
     document.querySelectorAll(".reveal").forEach(function (el) { reveal.observe(el); });
+
+    /* Impressão: mostra tudo, mesmo o que ainda não foi revelado */
+    window.addEventListener("beforeprint", function () {
+      document.querySelectorAll(".reveal").forEach(function (el) { el.classList.add("is-in"); });
+    });
   } else {
     document.querySelectorAll(".reveal").forEach(function (el) { el.classList.add("is-in"); });
   }
 
-  /* ---- Lightbox da galeria -------------------------------------- */
+  /* ---- Galeria ampliada ----------------------------------------- */
   var dlg = document.getElementById("lightbox");
   var items = Array.prototype.slice.call(document.querySelectorAll(".gallery-item"));
   if (dlg && items.length && typeof dlg.showModal === "function") {
@@ -101,18 +104,14 @@
     function show(i) {
       current = (i + items.length) % items.length;
       var it = items[current];
-      var thumb = it.querySelector("img");
       img.src = it.getAttribute("data-full");
-      img.alt = thumb.alt;
-      cap.textContent = it.querySelector(".gallery-caption").textContent + " · " + (current + 1) + " de " + items.length;
+      img.alt = it.querySelector("img").alt;
+      cap.textContent = it.querySelector(".gallery-caption").textContent + " (" + (current + 1) + " de " + items.length + ")";
     }
     items.forEach(function (it, i) {
       it.setAttribute("aria-haspopup", "dialog");
-      it.addEventListener("click", function () {
-        opener = it;
-        show(i);
-        dlg.showModal();
-      });
+      it.setAttribute("aria-label", "Ampliar foto: " + it.querySelector(".gallery-caption").textContent);
+      it.addEventListener("click", function () { opener = it; show(i); dlg.showModal(); });
     });
     dlg.querySelector(".lb-close").addEventListener("click", function () { dlg.close(); });
     dlg.querySelector(".lb-prev").addEventListener("click", function () { show(current - 1); });
@@ -124,7 +123,6 @@
     dlg.addEventListener("click", function (e) { if (e.target === dlg || e.target.tagName === "FIGURE") dlg.close(); });
     dlg.addEventListener("close", function () { img.removeAttribute("src"); if (opener) opener.focus(); });
 
-    /* Gesto de arrastar no celular */
     var x0 = null;
     dlg.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
     dlg.addEventListener("touchend", function (e) {
@@ -134,7 +132,6 @@
       x0 = null;
     }, { passive: true });
   } else {
-    /* Navegadores sem <dialog>: abre a imagem direto */
     items.forEach(function (it) {
       it.addEventListener("click", function () { window.location.href = it.getAttribute("data-full"); });
     });
