@@ -21,6 +21,7 @@
     toggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
     menu.classList.toggle("is-open", open);
     if (scrim) scrim.hidden = !open;
+    doc.classList.toggle("menu-open", open);
     if (open) setTimeout(function () { var first = menu.querySelector("a"); if (first) first.focus(); }, 60);
   }
   /* Com o menu aberto, Tab circula só entre o botão e os links do menu */
@@ -133,7 +134,7 @@
       dica.className = "sr-only";
       dica.textContent = "Ampliar foto: ";
       it.insertBefore(dica, it.firstChild);
-      it.addEventListener("click", function () { opener = it; show(i); dlg.showModal(); });
+      it.addEventListener("click", function () { opener = it; show(i); dlg.showModal(); dlg.querySelector(".lb-close").focus(); });
     });
     dlg.querySelector(".lb-close").addEventListener("click", function () { dlg.close(); });
     dlg.querySelector(".lb-prev").addEventListener("click", function () { show(current - 1); });
