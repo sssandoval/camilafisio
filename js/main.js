@@ -21,6 +21,16 @@
     toggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
     menu.classList.toggle("is-open", open);
     if (scrim) scrim.hidden = !open;
+    if (open) setTimeout(function () { var first = menu.querySelector("a"); if (first) first.focus(); }, 60);
+  }
+  /* Com o menu aberto, Tab circula só entre o botão e os links do menu */
+  function trapMenu(e) {
+    if (e.key !== "Tab" || !menu.classList.contains("is-open")) return;
+    var f = [toggle].concat(Array.prototype.slice.call(menu.querySelectorAll("a")));
+    var i = f.indexOf(document.activeElement);
+    e.preventDefault();
+    var next = i === -1 ? 0 : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
+    f[next].focus();
   }
   if (toggle && menu) {
     toggle.addEventListener("click", function () {
@@ -30,6 +40,7 @@
     if (scrim) scrim.addEventListener("click", function () { setMenu(false); });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && menu.classList.contains("is-open")) { setMenu(false); toggle.focus(); }
+      trapMenu(e);
     });
     window.matchMedia("(min-width: 1081px)").addEventListener("change", function (m) { if (m.matches) setMenu(false); });
   }
@@ -47,20 +58,28 @@
   onScroll();
 
   if ("IntersectionObserver" in window) {
-    /* Esconde o botão flutuante quando o painel de contato está visível */
+    /* Botão flutuante: some enquanto os botões do topo ou o painel de contato estão na tela */
     var wa = document.querySelector(".whatsapp-float");
-    var contato = document.querySelector(".cta-panel");
-    if (wa && contato) {
+    var alvos = [document.querySelector(".hero-ctas"), document.querySelector(".cta-panel")].filter(Boolean);
+    if (wa && alvos.length) {
+      var visiveis = new Set();
       var waObs = new IntersectionObserver(function (entries) {
-        wa.classList.toggle("is-hidden", entries[0].isIntersecting);
+        entries.forEach(function (en) { if (en.isIntersecting) visiveis.add(en.target); else visiveis.delete(en.target); });
+        wa.classList.toggle("is-hidden", visiveis.size > 0);
       }, { threshold: 0.2 });
-      waObs.observe(contato);
+      alvos.forEach(function (el) { waObs.observe(el); });
     }
 
     /* Link ativo: só seções com link no menu acendem; as demais apagam todos */
     var links = {};
-    document.querySelectorAll('.nav-links a[href^="#"]').forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+    var alias = {};
+    document.querySelectorAll('.nav-links a[href^="#"]').forEach(function (a) {
+      links[a.getAttribute("href").slice(1)] = a;
+      var extra = a.getAttribute("data-also");
+      if (extra) alias[extra] = a.getAttribute("href").slice(1);
+    });
     function setCurrent(id) {
+      id = alias[id] || id;
       Object.keys(links).forEach(function (k) {
         if (k === id) links[k].setAttribute("aria-current", "location");
         else links[k].removeAttribute("aria-current");
@@ -110,7 +129,10 @@
     }
     items.forEach(function (it, i) {
       it.setAttribute("aria-haspopup", "dialog");
-      it.setAttribute("aria-label", "Ampliar foto: " + it.querySelector(".gallery-caption").textContent);
+      var dica = document.createElement("span");
+      dica.className = "sr-only";
+      dica.textContent = "Ampliar foto: ";
+      it.insertBefore(dica, it.firstChild);
       it.addEventListener("click", function () { opener = it; show(i); dlg.showModal(); });
     });
     dlg.querySelector(".lb-close").addEventListener("click", function () { dlg.close(); });
